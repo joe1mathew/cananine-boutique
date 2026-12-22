@@ -1,0 +1,1 @@
+export type Enquiry={enquiry_id:string;customer_name:string;phone:string;email:string;pet_name:string;pet_type:string;service_id:string;preferred_date:string;preferred_time:string;message:string;status:string};
