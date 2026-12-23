@@ -82,11 +82,12 @@ export default function EnquiriesAdmin() {
   useEffect(() => { void load(); }, [load]);
 
   const serviceNames = useMemo(() => new Map(services.map(service => [service.service_id, service.service_name])), [services]);
+  const searchIndex = useMemo(() => new Map(data.map(item => [item, [item.enquiry_id, item.customer_name, item.phone, item.email, item.pet_name, item.pet_type, item.service_id, serviceNames.get(item.service_id) || ''].join(' ').toLowerCase()])), [data, serviceNames]);
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
     return data.filter(item => (status === 'All' || item.status === status) &&
-      (!term || [item.enquiry_id, item.customer_name, item.phone, item.email, item.pet_name, item.pet_type, item.service_id, serviceNames.get(item.service_id) || ''].join(' ').toLowerCase().includes(term)));
-  }, [data, status, search, serviceNames]);
+      (!term || searchIndex.get(item)?.includes(term)));
+  }, [data, status, search, searchIndex]);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const visible = rows.slice((page - 1) * pageSize, page * pageSize);
   useEffect(() => setPage(1), [search, status]);
@@ -121,7 +122,7 @@ export default function EnquiriesAdmin() {
 
     <section className="mb-6 rounded-2xl border border-[#E7EAF0] bg-white p-4 shadow-[0_2px_12px_rgba(16,24,40,.035)] sm:p-5">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_190px]">
-        <label className="relative"><span className="sr-only">Search enquiries</span><Search size={17} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400"/><input className="control h-11 pl-10 text-sm" placeholder="Search customer, pet, phone or service…" value={search} onChange={event => setSearch(event.target.value)}/></label>
+        <label className="relative block w-full"><span className="sr-only">Search enquiries</span><Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input className="control search-control h-11 text-sm" placeholder="Search customer, pet, phone or service…" value={search} onChange={event => setSearch(event.target.value)}/></label>
         <label className="relative"><span className="sr-only">Filter by booking status</span><select className="control h-11 text-sm" value={status} onChange={event => setStatus(event.target.value)}><option>All</option>{statuses.map(item => <option key={item}>{item}</option>)}</select></label>
       </div>
     </section>

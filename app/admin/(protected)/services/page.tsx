@@ -61,19 +61,20 @@ export default function ServicesAdmin() {
 
   const categories = useMemo(() => [...new Set(data.map(item => item.category).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [data]);
   const activeCount = data.filter(item => String(item.status).toLowerCase() === 'active').length;
+  const searchIndex = useMemo(() => new Map(data.map(item => [item.service_id, [item.service_name, item.category, item.description, item.service_id].join(' ').toLowerCase()])), [data]);
   const visible = useMemo(() => {
     const term = query.trim().toLowerCase();
     return data.filter(item =>
       (category === 'All categories' || item.category === category) &&
       (status === 'All statuses' || (status === 'Active' ? String(item.status).toLowerCase() === 'active' : String(item.status).toLowerCase() !== 'active')) &&
-      (!term || [item.service_name, item.category, item.description, item.service_id].join(' ').toLowerCase().includes(term))
+      (!term || searchIndex.get(item.service_id)?.includes(term))
     ).sort((a, b) => {
       if (sort === 'price-asc') return Number(a.price) - Number(b.price);
       if (sort === 'price-desc') return Number(b.price) - Number(a.price);
       const result = a.service_name.localeCompare(b.service_name);
       return sort === 'name-desc' ? -result : result;
     });
-  }, [data, category, status, query, sort]);
+  }, [data, category, status, query, sort, searchIndex]);
 
   function openAdd() { setForm(blank); setError(''); setNotice(''); setModalOpen(true); }
   function openEdit(service: Service) {
@@ -136,7 +137,7 @@ export default function ServicesAdmin() {
     {notice && <div role="status" className="notice mb-5 flex items-center gap-2 text-sm"><Check size={16}/>{notice}</div>}
 
     <section className="mb-6 rounded-2xl border border-[#E7EAF0] bg-white p-4 shadow-[0_2px_12px_rgba(16,24,40,.035)] sm:p-5"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <label className="relative sm:col-span-2 xl:col-span-1"><span className="sr-only">Search services</span><Search size={17} className="pointer-events-none absolute left-3.5 top-3.5 text-slate-400"/><input className="control h-11 pl-10 text-sm" placeholder="Search services…" value={query} onChange={event => setQuery(event.target.value)}/></label>
+      <label className="relative block w-full sm:col-span-2 xl:col-span-1"><span className="sr-only">Search services</span><Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"/><input className="control search-control h-11 text-sm" placeholder="Search services…" value={query} onChange={event => setQuery(event.target.value)}/></label>
       <select aria-label="Filter by category" className="control h-11 text-sm" value={category} onChange={event => setCategory(event.target.value)}><option>All categories</option>{categories.map(item => <option key={item}>{item}</option>)}</select>
       <select aria-label="Filter by status" className="control h-11 text-sm" value={status} onChange={event => setStatus(event.target.value)}><option>All statuses</option><option>Active</option><option>Inactive</option></select>
       <select aria-label="Sort services" className="control h-11 text-sm" value={sort} onChange={event => setSort(event.target.value as SortMode)}><option value="name-asc">Name: A to Z</option><option value="name-desc">Name: Z to A</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option></select>

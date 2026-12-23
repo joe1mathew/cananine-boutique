@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {motion} from 'motion/react';
-import {useMemo,useState} from 'react';
+import {memo,useMemo,useState} from 'react';
 import {ArrowUpRight,Clock3,PawPrint,RefreshCw,Search} from 'lucide-react';
 import {Service} from '@/types/service';
 import {stagger,staggerItem} from '@/components/motion/Reveal';
@@ -24,7 +24,7 @@ function ServiceArtwork({service}:{service:Service}){
 }
 
 function ServiceCard({service}:{service:Service}){
-  return <motion.article variants={staggerItem} whileHover={{y:-6,boxShadow:'0 22px 44px rgba(8,35,91,.14)'}} whileTap={{scale:.99}} transition={{duration:.24,ease:'easeOut'}} className="group flex h-full min-h-[465px] flex-col overflow-hidden rounded-[22px] border border-[#e3e7ef] bg-white shadow-[0_5px_18px_rgba(16,34,70,.055)] hover:border-[#c4d1ef]">
+  return <motion.article whileHover={{y:-6,boxShadow:'0 22px 44px rgba(8,35,91,.14)'}} whileTap={{scale:.99}} transition={{duration:.24,ease:'easeOut'}} className="group flex h-full min-h-[465px] flex-col overflow-hidden rounded-[22px] border border-[#e3e7ef] bg-white shadow-[0_5px_18px_rgba(16,34,70,.055)] hover:border-[#c4d1ef]">
     <Link href={`/services/${encodeURIComponent(service.service_id)}`} className="flex h-full flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`View ${service.service_name} service, ${formatPrice(service.price)}, ${service.duration}`}>
       <ServiceArtwork service={service}/>
       <div className="flex flex-1 flex-col px-5 pb-5 pt-5 sm:px-6">
@@ -41,15 +41,17 @@ function ServiceCard({service}:{service:Service}){
     </Link>
   </motion.article>
 }
+const MemoServiceCard=memo(ServiceCard);
 
 function ServiceSkeleton(){return <div className="overflow-hidden rounded-[22px] border border-[#e7eaf0] bg-white shadow-sm"><div className="h-56 animate-pulse bg-gradient-to-br from-[#e6eaf2] to-[#f4f5f8] sm:h-60"/><div className="p-5 sm:p-6"><div className="h-6 w-2/3 animate-pulse rounded bg-slate-100"/><div className="mt-3 h-4 w-full animate-pulse rounded bg-slate-100"/><div className="mt-2 h-4 w-4/5 animate-pulse rounded bg-slate-100"/><div className="mt-6 flex justify-between border-t pt-4"><div className="h-8 w-24 animate-pulse rounded bg-slate-100"/><div className="h-5 w-16 animate-pulse rounded bg-slate-100"/></div><div className="mt-4 h-12 animate-pulse rounded-xl bg-[#e9eefb]"/></div></div>}
 
 export default function ServiceGrid(){
   const{services:data,loading,error,retry:load}=useServices();const[category,setCategory]=useState('All'),[query,setQuery]=useState('');
-  const shown=useMemo(()=>data.filter(service=>(category==='All'||service.category===category)&&`${service.service_name} ${service.category} ${service.description} ${service.service_id}`.toLowerCase().includes(query.toLowerCase())),[data,category,query]);
+  const searchIndex=useMemo(()=>new Map(data.map(service=>[service.service_id,`${service.service_name} ${service.category} ${service.description} ${service.service_id}`.toLowerCase()])),[data]);
+  const shown=useMemo(()=>{const term=query.trim().toLowerCase(),selectedCategory=category.trim().toLowerCase();return data.filter(service=>(selectedCategory==='all'||service.category.trim().toLowerCase()===selectedCategory)&&(!term||searchIndex.get(service.service_id)?.includes(term)))},[data,category,query,searchIndex]);
   return <section id="services" className="container flex flex-col gap-8 py-14 lg:py-[76px]">
-    <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{once:true,amount:.15}} className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><motion.div variants={staggerItem}><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-primary">Thoughtful care, beautifully done</p><h2 className="text-4xl text-[#17233d]">Pet Care Services</h2><p className="mt-2 text-[#667085]">Discover a little more comfort for every kind of companion.</p></motion.div><motion.label variants={staggerItem} className="relative md:w-80"><span className="sr-only">Search services</span><Search className="absolute left-3 top-3 text-[#7b8494]" size={19}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search grooming, spa, boarding..." className="control pl-10"/></motion.label></motion.div>
+    <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{once:true,amount:.15}} className="flex flex-col justify-between gap-5 md:flex-row md:items-end"><motion.div variants={staggerItem}><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-primary">Thoughtful care, beautifully done</p><h2 className="text-4xl text-[#17233d]">Pet Care Services</h2><p className="mt-2 text-[#667085]">Discover a little more comfort for every kind of companion.</p></motion.div><motion.label variants={staggerItem} className="relative block w-full md:w-80"><span className="sr-only">Search services</span><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#7b8494]" size={19}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search grooming, spa, boarding..." className="control search-control"/></motion.label></motion.div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="Filter services by category">{categories.map(item=><button key={item} onClick={()=>setCategory(item)} aria-pressed={category===item} className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${category===item?'bg-primary text-white shadow-sm':'border border-[#d9deea] bg-white text-[#4c566b] hover:border-primary/30 hover:bg-[#f2f5fc]'}`}>{item}{item==='All'?` (${data.length})`:''}</button>)}</div>
-    {loading?<div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0,1,2,3,4,5].map(index=><ServiceSkeleton key={index}/>)}</div>:error?<div className="rounded-2xl border border-[#e2e7f0] bg-white p-9 text-center shadow-sm"><p className="mb-4 text-sm text-[#536078]">{error}</p><button onClick={()=>void load()} className="btn btn-primary"><RefreshCw size={16}/>Try again</button></div>:!shown.length?<p className="rounded-2xl border border-dashed border-[#d7ddea] bg-white p-10 text-center text-sm text-[#657087]">No services match your search.</p>:<motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{once:true,amount:.06}} className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{shown.map(service=><ServiceCard key={service.service_id} service={service}/>)}</motion.div>}
+    {loading?<div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0,1,2,3,4,5].map(index=><ServiceSkeleton key={index}/>)}</div>:error?<div className="rounded-2xl border border-[#e2e7f0] bg-white p-9 text-center shadow-sm"><p className="mb-4 text-sm text-[#536078]">{error}</p><button onClick={()=>void load()} className="btn btn-primary"><RefreshCw size={16}/>Try again</button></div>:!shown.length?<p className="rounded-2xl border border-dashed border-[#d7ddea] bg-white p-10 text-center text-sm text-[#657087]">No services match your search.</p>:<div className="grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">{shown.map(service=><MemoServiceCard key={service.service_id} service={service}/>)}</div>}
   </section>
 }
